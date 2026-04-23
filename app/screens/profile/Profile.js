@@ -53,7 +53,7 @@ function Profile({ route,navigation }) {
       .then((res) => {
         if (res.data.status == 200) {
           let dataget = res.data.data
-          console.log('joined at ', dataget.employee)
+          // console.log('joined at ', dataget)
           setDataProfile({
             ...dataProfile,
             name: dataget.name,

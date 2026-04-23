@@ -31,6 +31,7 @@ import Announcement from './app/screens/announcement/Announcement';
 import AnnouncementDetail from './app/screens/announcement/AnnouncementDetail';
 import Notification from './app/screens/notification/Notification';
 import Setting from './app/screens/profile/Setting';
+import AttendanceCorrection from './app/screens/attendance/AttendanceCorrection';
 import Toast, { BaseToast, ErrorToast } from 'react-native-toast-message';
 import { ErrorToastIcon, SuccessToastIcon } from './app/components/CustomIcon';
 import styles from './style/styles';
@@ -99,6 +100,7 @@ function App(): React.JSX.Element {
           <Stack.Screen name='OvertimeApprovalList' component={ApprovalOvertimeList} />
           <Stack.Screen name='OvertimeDetail' component={OvertimeDetail} />
           <Stack.Screen name='LeaveDetail' component={LeaveDetail} />
+          <Stack.Screen name='AttendanceCorrection' component={AttendanceCorrection} />
         </Stack.Navigator>
         <Toast config={toastConfig} />
       </NavigationContainer>

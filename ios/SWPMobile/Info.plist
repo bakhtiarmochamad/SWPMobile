@@ -38,7 +38,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Aplikasi memerlukan akses kamera untuk mengambil foto saat presensi.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Aplikasi memerlukan akses lokasi untuk melakukan presensi dan fitur lainnya.</string>
+	<string>Aplikasi menggunakan lokasi Anda untuk memverifikasi kehadiran (presensi) berdasarkan posisi Anda saat ini.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>Aplikasi menggunakan lokasi untuk memverifikasi presensi berdasarkan lokasi Anda saat ini.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UIAppFonts</key>

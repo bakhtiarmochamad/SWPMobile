@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import styles from '../../../../style/styles';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView,useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, useCameraDevice, useCameraFormat } from 'react-native-vision-camera';
 import Svg, { Path } from "react-native-svg";
 import Geolocation from '@react-native-community/geolocation';
@@ -15,6 +15,7 @@ import { ArrowLeftIcon } from '../../CustomIcon';
 
 function CameraPresence({ showCamera, clickClose, handleTakePicture, cameraRef }) {
   const [facing, setFacing] = useState('front')
+  const insets = useSafeAreaInsets();
   const device = useCameraDevice(facing);
  const format = useCameraFormat(device,[
   { photoResolution:{width:1280, height:720} }
@@ -40,7 +41,7 @@ function CameraPresence({ showCamera, clickClose, handleTakePicture, cameraRef }
               zIndex: 1,
             }}
         >
-          <TouchableOpacity onPress={() => clickClose()} style={{ flexDirection: 'row', gap: 7, marginTop: 30, marginHorizontal: 20 }}>
+          <TouchableOpacity onPress={() => clickClose()} style={{ flexDirection: 'row', gap: 7, marginTop: insets.top + 10, marginHorizontal: 20 }}>
             <ArrowLeftIcon size={24} color={'white'} />
             <Text style={{ fontSize: 14, lineHeight: 24, fontWeight: '500', color: 'white' }}>Kembali</Text>
           </TouchableOpacity>

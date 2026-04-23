@@ -24,7 +24,7 @@ import SkeletonHome from '../../components/screens/home/SkeletonHome';
 import SkeletonAnnouncement from '../../components/screens/home/SkeletonAnnouncement';
 import fonts from '../../../style/fonts';
 import Toast from 'react-native-toast-message';
-import { hasFeature } from "../../config/AccessControl";
+import { hasFeature, hasRole } from "../../config/AccessControl";
 
 function Home({ navigation }) {
   const [activity, setActivity] = useState([])
@@ -67,6 +67,7 @@ function Home({ navigation }) {
   const [loadingDeleteActivity, setLoadingDeleteActivity] = useState(false)
   const [loading, setLoading] = useState(false)
   useEffect(() => {
+    console.log('hasRRole ', hasRole('Super Admin'))
     if (token) {
       getMainAndroid()
       getAnnouncements()
@@ -335,10 +336,14 @@ function Home({ navigation }) {
     navigation.navigate('Notification')
   }
 
+  const clickAttendanceCorrection = () => {
+    navigation.navigate('AttendanceCorrection')
+  }
+
   return (
     <ScrollView refreshControl={
       <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-    } style={{ flex: 1, backgroundColor: 'white',paddingTop: Platform.OS === 'ios' ? 50 : 0 }}>
+    } style={{ flex: 1, backgroundColor: 'white',paddingTop: Platform.OS === 'ios' ? 50 : 0  }}>
       <View style={{ paddingHorizontal: 20 }}>
         {
           loading ?
@@ -371,12 +376,18 @@ function Home({ navigation }) {
 
                   <Menu onPress={clickLeave} title={'Cuti'} image_name={menuImage[2]} />
                   {/* {
-                    hasFeature('LEAVES_GET') && <Menu onPress={clickLeaveApproval} title={'Cuti'} image_name={menuImage[2]} />
+                    (hasFeature('LEAVES_GET') || hasRole('Super Admin')) && <Menu onPress={clickLeaveApproval} title={'Approval Cuti'} image_name={menuImage[2]} />
                   } */}
                   
                   <Menu onPress={clickOvertime} title={'Overtime'} image_name={menuImage[1]} />
                   {/* {
-                    hasFeature('OVERTIMES_GET') && <Menu onPress={clickOvertimeApproval} title={'Overtime'} image_name={menuImage[1]} />
+                    (hasFeature('OVERTIMES_GET') || hasRole('Super Admin'))  && <Menu onPress={clickOvertimeApproval} title={'Approval'} image_name={menuImage[1]} />
+                    
+                  }
+                   */}
+                  {/* {
+                     (hasFeature('AGENT_GET') || hasRole('Super Admin'))  && <Menu onPress={clickAttendanceCorrection} title={'Correction'} image_name={menuImage[1]} />
+                  
                   } */}
                   
                 </ScrollView>

@@ -15,14 +15,14 @@ function Faq({ navigation }) {
         [
             {
                 id: 1,
-                question: 'Apakah Mighty bisa digunakan pada sistem OS Android & IOS ?',
-                answer: 'Iya bisa berjalan di kedua sistem OS tersebut.',
+                question: 'Apakah Mighty bisa digunakan pada sistem OS IOS ?',
+                answer: 'Iya bisa berjalan di IOS.',
                 status_show: false
             },
             {
                 id: 2,
-                question: 'Minimum OS Android / IOS yang berjalan untuk menggunakan Mighty ?',
-                answer: 'Untuk Android Minimum OS Android 10, sedangkan untuk IOS minimum IOS versi 13.',
+                question: 'Minimum OS IOS yang berjalan untuk menggunakan Mighty ?',
+                answer: 'untuk IOS minimum IOS versi 13.',
                 status_show: false
             },
             {

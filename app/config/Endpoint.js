@@ -10,6 +10,7 @@
 // let http ="http://103.103.23.210:5001/";
 // let http ="https://mig.id/api/";
 let http = "https://swp.mig.id/api/"
+// let http = "https://staging.mig.id/api/";
 
 export default EndPoint = {
     http : http,
@@ -40,5 +41,10 @@ export default EndPoint = {
     apply_overtime:http+'addOvertimeUser',
     approveLeave:http+'approveLeave',
     approveOvertime:http+'approveOvertime',
+    checkRadius:http+'checkRadius',
+    get_companies:http+'getCompanyClientList',
+    get_agent_dropdown:http+'getAgentListDropdown',
+    get_attendance_by_date:http+'getAttendanceUserByUserAndDate',
+    create_attendance_correction:http+'createAttendanceCorrection',
     cdn_url : 'https://cdn.mig.id/'
 }
