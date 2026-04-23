@@ -24,6 +24,8 @@ import moment from 'moment';
 import Toast from 'react-native-toast-message';
 import { promptForEnableLocationIfNeeded } from 'react-native-android-location-enabler';
 import RNFS from 'react-native-fs';
+import InAreaCard from '../InAreaCard';
+import OutAreaCard from '../OutAreaCard';
 
 function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInClick, showNotifClockIn, token }) {
     const hasRequestedPermission = useRef(false);
@@ -35,13 +37,22 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
     const device = useCameraDevice(facing);
     const [photo, setPhoto] = useState(null)
     const [location, setLocation] = useState(false)
+    const [loadingLocation, setLoadingLocation] = useState(false);
     const [locationName, setLocationName] = useState(null)
     const [session, setSession] = useState('camera')
      const [coordinateSave,setCoordinateSave] = useState({
     lat:-6.22924916411301,
     lng:106.8536039863731
   })
+  const [loadingPosition, setLoadingPosition] = useState(false)
    const [displayLocation, setDisplayLocation] = useState(null)
+   const [statusArea, setStatusArea] = useState(null)
+   const [distance, setDistance] = useState(null);
+    const [companyRadius, setCompanyRadius] = useState(null);
+    const [penempatan,setPenempatan] = useState(null)
+     const [checkInTime, setCheckInTime] = useState(null)
+    const [evidenceFile, setEvidenceFile] = useState(null)
+    const [locationCheckIn, setLocationCheckIn] = useState(null)
 
     useEffect(() => {
         const subscribe = AppState.addEventListener("change", (state) => {
@@ -60,38 +71,62 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
         };
     }, []);
 
-    function getDistanceKm(
-            lat1,
-            lon1,
-            lat2,
-            lon2
-        ) {
-            const R = 6371; // Radius bumi dalam KM
-    
-            const dLat = (lat2 - lat1) * (Math.PI / 180);
-            const dLon = (lon2 - lon1) * (Math.PI / 180);
-    
-            const a =
-                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(lat1 * (Math.PI / 180)) *
-                Math.cos(lat2 * (Math.PI / 180)) *
-                Math.sin(dLon / 2) *
-                Math.sin(dLon / 2);
-    
-            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    
-            return R * c; // hasil KM
-        }
-    
-        useEffect(() => {
-            if (!location) return; // biar nggak jalan kalau position masih null
-            // console.log('location ', location)
-            const jarak = getDistanceKm(coordinateSave.lat, coordinateSave.lng, location.coords.latitude, location.coords.longitude);
-            // console.log('jarak ', jarak)
-            if (jarak < 1) {
-                setDisplayLocation("Mitramas Infosys Global")
+    useEffect(() => {
+        if (!location) return; // biar nggak jalan kalau position masih null
+        console.log('location ', location)
+        //   let data = {
+        //   coords: {
+        //     latitude: '-6.22924916411301',
+        //     longitude: '106.8536039863731'
+        //   }
+        // }
+        fetchDataWithPosition(location)
+    }, [location]);
+
+    useEffect(()=>{
+        getProfile()
+    },[]);
+
+    const fetchDataWithPosition = (pos) => {
+        setLoadingPosition(true);
+
+        axios.post(
+            Endpoint.checkRadius,
+            {
+                lat: pos.coords.latitude,
+                long: pos.coords.longitude,
+            },
+            {
+                headers: {
+                    Authorization: getToken(),
+                    Accept: "application/json",
+                },
             }
-        }, [location]);
+        )
+            .then((res) => {
+                console.log('hasilnya ',res)
+                if (res.data.data.status.includes("IN_RANGE")) {
+                    setStatusArea("in area")
+                } else {
+                    setStatusArea("out area")
+                }
+
+                setDistance(res.data.data.distance);
+                setCompanyRadius(res.data.data.company_radius);
+            })
+            .catch((err) => {
+                console.log("error", err);
+
+                if (err.response?.status === 401) {
+                    // logout()
+                }
+            })
+            .finally(() => {
+                setLoadingPosition(false);
+            });
+    };
+
+    
     useEffect(() => {
         requestAndroidCameraPermission();
     }, []);
@@ -119,7 +154,6 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
                     }
                 } else {
                     const status = await Camera.requestCameraPermission();
-                    console.log('isi status ', status)
                     setShowCamera(status === 'granted');
                     if (status === 'granted') {
                         requestLocationPermission()
@@ -189,12 +223,14 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
         }
     }
     const handleGetLocation = () => {
-        console.log('get location...');
-
+        if (loadingLocation) return;
+         setLoadingLocation(true)
         Geolocation.getCurrentPosition(
             position => {
                 console.log('position success', position);
                 getGeocoding(position);
+                setLoadingLocation(false)
+                // setLocation(position)
             },
             error => {
                 console.log('location error', error);
@@ -203,6 +239,7 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
                     type: 'error',
                     text1: error.message,
                 });
+                setLoadingLocation(false)
             },
             {
                 enableHighAccuracy: true, // WAJIB TRUE untuk iOS
@@ -232,6 +269,26 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
         setShowCamera(true);
     }
 
+    const getProfile = () => {
+    // setLoading(true)
+    axios.get(Endpoint.detail_profile, { headers: { Authorization: getToken() } })
+      .then((res) => {
+        if (res.data.status == 200) {
+          let dataget = res.data.data
+          // console.log('joined at ', dataget)
+          setPenempatan(dataget?.company?.name)
+        }
+        // setLoading(false)
+
+      }).catch((err) => {
+        console.log('error ', err)
+        if (err.response.status == 401) {
+          // logout()
+        }
+        // setLoading(false)
+      });
+  }
+
     const clickClose = () => {
         setVisible(false)
         setShowCamera(false)
@@ -251,30 +308,6 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
 
     };
 
-    const objectToFormData = (Object) => {
-        const formData = new FormData();
-
-        for (const [k, v] of Object.entries()) {
-            if (v instanceof Array) {
-                for (let i = 0; i < v.length; ++i) {
-                    formData.append(`${k}[]`, v[i]);
-                }
-
-                continue;
-            }
-
-            // prevent null object converted to string
-            let value = v;
-            if (v === null) {
-                value = "";
-            }
-
-            formData.append(k, value);
-        }
-
-        return formData;
-    }
-
     const handleClockIn = async () => {
         setLoading(true)
         const formData = new FormData()
@@ -289,6 +322,7 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
   //   type: 'image/jpeg',
   //   name: 'photo.jpg',
   // });
+  console.log('url ',Endpoint.presence)
         axios.postForm(Endpoint.presence, {
            lat: displayLocation ? String(coordinateSave?.lat) : String(location?.coords?.latitude),
         long: displayLocation ? String(coordinateSave?.lng) : String(location?.coords?.longitude),
@@ -301,9 +335,15 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
                     Accept: 'application/json',
                     'Content-Type': 'application/json'
                 },
-                validateStatus: () => true,
+                // validateStatus: () => true,
 
             }).then(res => {
+                console.log('hasilnya ',res)
+                setCheckInTime(moment(res.data.data.check_in).format('DD MMMM YYYY, HH:mm'))
+                // setEvidenceFile(res.data.data.evidence[0].link)
+                const text = res.data.data.range_status_check_in;
+const result = text.replace("IN_RANGE", "").trim();
+setLocationCheckIn(result)
                 clockInClick()
                 setLoading(false)
 
@@ -321,7 +361,7 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
     }
 
     return (
-        <Modal style={{ margin: 0 }} visible={visible} animationType='fade'>
+       <Modal style={{ margin: 0, }} visible={visible} animationType='fade'>
             {
                 session == 'camera' ?
                     <CameraPresence showCamera={showCamera} cameraRef={cameraRef} clickClose={clickClose} handleTakePicture={handleTakePicture} />
@@ -330,77 +370,168 @@ function ModalClockIn({ visible, setVisible, modeKerja, setModeKerja, clockInCli
                         {
                             showNotifClockIn ?
                                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                                    <Image source={require('../../../assets/icons/checkbox-circle-fill.png')} style={{ width: 100, height: 100 }} />
+                                    <Image
+                                        source={require('../../../assets/icons/checkbox-circle-fill.png')}
+                                        style={{ width: 100, height: 100 }}
+                                    />
+
                                     <View style={{ width: 225 }}>
-                                        <Text style={{ fontSize: 24, lineHeight: 28, fontWeight: '600', color: '#313131', marginTop: 30, textAlign: 'center' }}>Clock In Berhasil</Text>
-                                        <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: '#6B6B6B', marginTop: 10, textAlign: 'center' }}>Ayo mulai bekerja dan jangan lupa untuk mengisi aktivitas!</Text>
+                                        <Text
+                                            style={{
+                                                fontSize: 24,
+                                                lineHeight: 28,
+                                                fontWeight: '600',
+                                                color: '#313131',
+                                                marginTop: 30,
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            Clock In Berhasil
+                                        </Text>
+
+                                        {/* Jam */}
+                                        <Text
+                                            style={{
+                                                fontSize: 16,
+                                                fontWeight: '500',
+                                                color: '#313131',
+                                                marginTop: 10,
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            {checkInTime}
+                                        </Text>
+                                        {
+                                            evidenceFile &&
+                                            <Image
+                                                source={{ uri: `${Endpoint.cdn_url}${evidenceFile}` }}
+                                                style={{
+                                                    width: "100%",
+                                                    aspectRatio: 1 / 1,
+                                                    borderRadius: 10,
+                                                    resizeMode: "contain",
+                                                }}
+                                            />
+                                        }
+
+                                        {/* Lokasi */}
+                                        <Text
+                                            style={{
+                                                fontSize: 14,
+                                                color: '#6B6B6B',
+                                                marginTop: 4,
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            Lokasi: {locationCheckIn}
+                                        </Text>
+
+                                        <Text
+                                            style={{
+                                                fontSize: 14,
+                                                lineHeight: 20,
+                                                fontWeight: '400',
+                                                color: '#6B6B6B',
+                                                marginTop: 14,
+                                                textAlign: 'center',
+                                            }}
+                                        >
+                                            Ayo mulai bekerja dan jangan lupa untuk mengisi aktivitas!
+                                        </Text>
                                     </View>
                                 </View>
                                 :
-                                <ScrollView style={{ flex: 1, backgroundColor: 'white', paddingHorizontal: 20, paddingTop:Platform.OS === 'ios' ? 50 : 20 }}>
-                                    <View style={{ flexDirection: 'row', gap: 10 }}>
-                                        <TouchableOpacity activeOpacity={0.6} onPress={() => clickClose()}>
-                                            <Image source={require('../../../assets/icons/close-fill.png')} style={{ width: 24, height: 24 }} />
-                                        </TouchableOpacity>
-                                        <Text style={styles.heading5}>Clock In</Text>
-                                    </View>
-                                    <View style={{ flexDirection: 'column', gap: 20, marginTop: 30 }}>
-                                        <View style={{ flexDirection: 'column', gap: 5 }}>
-                                            <Text style={styles.titleClockIn}>Bukti Kehadiran</Text>
-                                            {
-                                                photo ?
-                                                    <Image source={{ uri: 'file://' + photo?.path }} style={{ width: 100, height: 100, borderRadius: 10 }} />
-                                                    :
-                                                    <Image source={require('../../../assets/images/foto-profile.jpg')} style={{ width: 100, height: 100, borderRadius: 10 }} />
-                                            }
+                                <View style={{ flex: 1, backgroundColor: 'white' }}>
+                                    <ScrollView style={{ flex: 1, paddingHorizontal: 20, paddingTop: Platform.OS=='ios' ? 50: 20 }}>
+                                        <View style={{ flexDirection: 'row', gap: 10 }}>
+                                            <TouchableOpacity activeOpacity={0.6} onPress={() => clickClose()}>
+                                                <Image source={require('../../../assets/icons/close-fill.png')} style={{ width: 24, height: 24 }} />
+                                            </TouchableOpacity>
+                                            <Text style={styles.heading5}>Clock In</Text>
+                                        </View>
+                                        <View style={{ flexDirection: 'column', gap: 20, marginTop: 30 }}>
+                                            <View style={{ flexDirection: 'column', gap: 5 }}>
+                                                <Text style={styles.titleClockIn}>Bukti Kehadiran</Text>
+                                                {
+                                                    photo ?
+                                                        <Image source={{ uri: 'file://' + photo?.path }} style={{ width: 100, height: 100, borderRadius: 10 }} />
+                                                        :
+                                                        <Image source={require('../../../assets/images/foto-profile.jpg')} style={{ width: 100, height: 100, borderRadius: 10 }} />
+                                                }
 
-                                        </View>
-                                        <View style={{ flexDirection: 'column', gap: 5 }}>
-                                            <Text style={styles.titleClockIn}>Lokasi Presensi</Text>
-                                            <Text style={styles.subTitleClockIn}>{displayLocation ? displayLocation : locationName ? locationName : '-'}</Text>
-                                        </View>
-                                        <View style={{ flexDirection: 'column', gap: 5 }}>
+                                            </View>
+                                            <View style={{ flexDirection: 'column', gap: 5 }}>
+                                                <Text style={styles.titleClockIn}>Lokasi Presensi</Text>
+                                                {
+                                                    statusArea == 'in area' && <InAreaCard jarak={distance} />
+                                                }
+                                                {
+                                                    statusArea == 'out area' &&
+                                                    <OutAreaCard jarak={distance} radius={companyRadius} loading={loadingLocation} clickRefresh={handleGetLocation} />
+                                                }
+                                                <Text style={styles.subTitleClockIn}>{displayLocation ? displayLocation : locationName ? locationName : '-'}</Text>
+                                            </View>
+                                            {/* <View style={{ flexDirection: 'column', gap: 5 }}>
                                             <Text style={styles.titleClockIn}>Waktu Presensi</Text>
                                             <View style={{ flexDirection: 'column', gap: 2 }}>
                                                 <Text style={styles.subTitleClockIn}>{moment().format('HH:mm - dddd, DD MMMM YYYY')}</Text>
                                                 <Text style={styles.subSubTitleClockIn}>SHIFT REGULAR (08:00 - 17:00)</Text>
                                             </View>
-                                        </View>
-                                        <View style={{ flexDirection: 'column', gap: 5 }}>
-                                            <Text style={styles.titleClockIn}>Penempatan</Text>
-                                            <Text style={styles.subTitleClockIn}>Mitramas Infosys Global</Text>
-                                        </View>
-                                        <View style={{ flexDirection: 'column', gap: 5 }}>
-                                            <Text style={styles.titleClockIn}>Keterangan Kerja</Text>
-                                            <View style={{ flexDirection: 'row' }}>
-                                                <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', width: '50%' }}>
-                                                    <RadioButton
-                                                        value="1"
-                                                        status={modeKerja === '1' ? 'checked' : 'unchecked'}
-                                                        onPress={() => setModeKerja('1')}
-                                                    />
-                                                    <Text style={styles.textDisplayModeKerja}>WFO</Text>
-                                                </View>
-                                                <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', width: '50%' }}>
-                                                    <RadioButton
-                                                        value="0"
-                                                        status={modeKerja === '0' ? 'checked' : 'unchecked'}
-                                                        onPress={() => setModeKerja('0')}
-                                                    />
-                                                    <Text style={styles.textDisplayModeKerja}>WFH</Text>
-                                                </View>
+                                        </View> */}
+                                            <View style={{ flexDirection: 'column', gap: 5 }}>
+                                                <Text style={styles.titleClockIn}>Penempatan</Text>
+                                                <Text style={styles.subTitleClockIn}>{penempatan ?? '-'}</Text>
                                             </View>
+                                            {
+                                                statusArea == 'in area' &&
+                                                <View style={{ flexDirection: 'column', gap: 5 }}>
+                                                    <Text style={styles.titleClockIn}>Keterangan Kerja</Text>
+                                                    <View style={{ flexDirection: 'row' }}>
+                                                        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', width: '50%' }}>
+                                                            <RadioButton
+                                                                value="1"
+                                                                status={modeKerja === '1' ? 'checked' : 'unchecked'}
+                                                                onPress={() => setModeKerja('1')}
+                                                            />
+                                                            <Text style={styles.textDisplayModeKerja}>WFO</Text>
+                                                        </View>
+                                                        <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center', width: '50%' }}>
+                                                            <RadioButton
+                                                                value="0"
+                                                                status={modeKerja === '0' ? 'checked' : 'unchecked'}
+                                                                onPress={() => setModeKerja('0')}
+                                                            />
+                                                            <Text style={styles.textDisplayModeKerja}>WFH</Text>
+                                                        </View>
+                                                    </View>
+                                                </View>
+                                            }
+
                                         </View>
-                                        <TouchableOpacity onPress={() => handleClockIn()} activeOpacity={0.6} style={{ backgroundColor: '#1D1D1D', height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 100 }}>
+                                    </ScrollView>
+                                    <View
+                                        style={{
+                                            padding: 20,
+                                        }}
+                                    ><TouchableOpacity disabled={
+                                        statusArea !== 'in area' ||
+                                        !photo ||
+                                        loading
+                                    } onPress={() => handleClockIn()} activeOpacity={0.6} style={{
+                                        backgroundColor: statusArea !== 'in area' || !photo || loading
+                                            ? '#BDBDBD'
+                                            : '#1D1D1D', height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 100
+                                    }}>
                                             {
                                                 loading ?
                                                     <ActivityIndicator />
                                                     :
                                                     <Text style={styles.textButton2}>Clock In</Text>
                                             }
-                                        </TouchableOpacity>
-                                    </View>
-                                </ScrollView>
+                                        </TouchableOpacity></View>
+
+                                </View>
+
                         }
                     </>
             }
